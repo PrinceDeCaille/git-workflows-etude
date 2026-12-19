@@ -1,0 +1,70 @@
+ÉTUDE EXPÉRIMENTALE GIT / GITFLOW : MODE D'EMPLOI
+==================================================
+
+Contenu du dossier
+  mesure.py     étape 1 : mesure les 6 dépôts (clone, fusions, conflits, tags)
+  analyse.py    étape 2 : statistiques et graphiques
+  LISEZMOI.txt  ce fichier
+
+ÉTAPE 0 : préparer l'ordinateur (5 minutes)
+  1. Vérifier Git :      git --version        (il faut 2.38 ou plus)
+  2. Vérifier Python :   python3 --version    (3.9 ou plus ; "python" sous Windows)
+  3. Installer les bibliothèques :
+         pip install pandas matplotlib scipy
+  4. Se placer dans ce dossier :   cd chemin/vers/etude
+
+ÉTAPE 1 : tester sur un seul dépôt (2 minutes)
+         python3 mesure.py flask --n 20
+  Le script clone Flask (petit), analyse 20 fusions, puis écrit le dossier resultats/.
+  Ouvrez resultats/resume.csv : si vous y voyez une ligne pour flask, tout fonctionne.
+
+ÉTAPE 2 : lancer la mesure complète (20 à 40 minutes, laissez tourner)
+         python3 mesure.py
+  - Les clones sont gardés dans clones/ : ne les supprimez pas, relancer sera rapide.
+  - Si une connexion coupe, relancez la même commande.
+  - Pour répartir le travail à 4 : chacun lance un dépôt différent, par exemple
+         python3 mesure.py magento2
+         python3 mesure.py PrestaShop
+    Puis on rassemble les fichiers (voir "Travailler à plusieurs" ci-dessous).
+
+ÉTAPE 3 : analyser
+         python3 analyse.py
+  Produit dans resultats/ : 3 graphiques (.png) et tests_statistiques.txt.
+
+ÉTAPE 4 : lire et interpréter (le plus important pour la note)
+  - resume.csv : une ligne par dépôt (commits, fusions, tags, taux de conflit...).
+  - tests_statistiques.txt : les chiffres à citer.
+  - Comparez avec vos hypothèses H1, H2 et H3 du document.
+  - Une hypothèse réfutée est un résultat valable : expliquez-le, ne le cachez pas.
+
+TRAVAILLER À PLUSIEURS
+  Chaque personne lance mesure.py sur ses dépôts. Chaque lancement écrase
+  resume.csv et tags_par_annee.csv : sauvegardez-les sous un autre nom avant de
+  relancer, puis fusionnez-les à la main (copier les lignes dans un seul fichier,
+  en gardant une seule ligne d'en-tête). Les fichiers fusions_NOM.csv sont
+  indépendants : copiez-les tous dans le même dossier resultats/.
+  Le plus simple reste qu'une seule personne lance tout (20 à 40 minutes).
+
+CE QUE MESURE CHAQUE INDICATEUR
+  Fusion en conflit : le script rejoue la fusion avec "git merge-tree" (sans rien
+    modifier) et regarde si Git signale un conflit textuel.
+  Durée de vie d'une branche : jours entre le premier commit propre à la branche
+    et sa fusion.
+  Tags de version : nombre d'étiquettes posées par an (rythme de livraison).
+
+PHRASES À METTRE DANS LA MÉTHODOLOGIE DU RAPPORT
+  - Les dépôts ont été classés "de type Gitflow" s'ils ont une branche develop ou
+    des branches release/* (observé le 18/12/2026) ; ce classement est approximatif.
+  - Les fusions sont tirées au hasard (graine 42) : l'étude est reproductible.
+  - Les dépôts qui utilisent le "squash merge" ont très peu de commits de fusion :
+    les conflits n'y sont pas mesurés (seuil de 30 fusions), seul le rythme de
+    livraison l'est. C'est une limite de la méthode.
+  - Un conflit détecté en rejouant une fusion ne dit pas combien de temps le
+    développeur a mis à le résoudre.
+  - Six dépôts open source ne représentent pas l'industrie : étude exploratoire.
+
+LIMITES À NE PAS OUBLIER
+  - Corrélation n'est pas causalité : un taux de conflit différent ne prouve pas
+    que Gitflow en est la cause (taille de l'équipe, type de projet, etc.).
+  - Vérifiez que chaque dépôt cité est bien classé dans le bon groupe en ouvrant
+    sa liste de branches sur GitHub.

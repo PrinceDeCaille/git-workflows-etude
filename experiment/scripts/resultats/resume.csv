@@ -1,0 +1,7 @@
+depot,groupe,debut,fin,commits,fusions,part_fusions_pct,tags_periode,fusions_analysees,taux_conflit_pct,duree_vie_mediane_j
+PrestaShop,gitflow,2023-12-18,2026-12-18,10175,3246,31.9,36,100,4.0,5.07
+magento2,gitflow,2023-12-18,2026-12-18,20020,9105,45.5,54,100,7.0,49.37
+gitextensions,gitflow,2015-01-01,2020-12-31,7384,1860,25.2,40,100,2.0,3.11
+flask,principale,2023-12-18,2026-12-18,352,142,40.3,14,100,14.0,0.02
+vue-core,principale,2023-12-18,2026-12-18,1963,19,1.0,146,0,,
+pandas,principale,2023-12-18,2026-12-18,6170,0,0.0,27,0,,
