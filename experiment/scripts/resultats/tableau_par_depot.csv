@@ -1,0 +1,7 @@
+depot,groupe,PR_analysees,PR_reperees,syncs_exclues,duree_mediane_j,duree_Q1_j,duree_Q3_j,divergence_mediane,chevauchement_%,chevauchement_IC95,conflit_non_resolu_%,conflit_IC95,tags_par_an
+PrestaShop,gitflow,100,3078,177,2.32,0.68,11.52,12.0,15.0,[9 ; 23],0.0,[0 ; 4],12.0
+magento2,gitflow,96,935,8224,28.69,11.03,108.9,0.0,3.1,[1 ; 9],2.1,[1 ; 7],18.0
+gitextensions,gitflow,100,2012,145,2.52,0.66,10.3,4.0,22.0,[15 ; 31],0.0,[0 ; 4],6.7
+flask,principale,100,102,44,0.06,0.0,11.54,0.0,0.0,[0 ; 4],0.0,[0 ; 4],4.7
+vue-core,principale,100,1445,19,1.03,0.03,8.3,1.0,16.0,[10 ; 24],0.0,[0 ; 4],48.7
+pandas,principale,100,6163,0,0.86,0.26,3.25,4.0,25.0,[18 ; 34],0.0,[0 ; 4],9.0
