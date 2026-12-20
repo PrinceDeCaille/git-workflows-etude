@@ -1,0 +1,24 @@
+RÉSUMÉ PAR DÉPÔT
+        depot     groupe      debut        fin  commits  fusions  part_fusions_pct  tags_periode  fusions_analysees  taux_conflit_pct  duree_vie_mediane_j
+   PrestaShop    gitflow 2023-12-18 2026-12-18    10175     3246              31.9            36                100               4.0                 5.07
+     magento2    gitflow 2023-12-18 2026-12-18    20020     9105              45.5            54                100               7.0                49.37
+gitextensions    gitflow 2015-01-01 2020-12-31     7384     1860              25.2            40                100               2.0                 3.11
+        flask principale 2023-12-18 2026-12-18      352      142              40.3            14                100              14.0                 0.02
+     vue-core principale 2023-12-18 2026-12-18     1963       19               1.0           146                  0               NaN                  NaN
+       pandas principale 2023-12-18 2026-12-18     6170        0               0.0            27                  0               NaN                  NaN
+
+RÉSUMÉ PAR GROUPE
+            fusions  conflits  taux_conflit_pct  duree_vie_mediane_j
+groupe                                                              
+gitflow         300        13               4.3                9.425
+principale      100        14              14.0                0.020
+
+DURÉE DE VIE DES BRANCHES (Mann-Whitney)
+  médiane Gitflow = 9.4 j ; médiane principale = 0.0 j
+  U = 22365 ; p = 0.0000 ; probabilité qu'une branche Gitflow soit plus longue = 0.75
+
+TAUX DE CONFLIT (test exact de Fisher)
+  Gitflow : 13/300 en conflit ; principale : 14/100 en conflit
+  odds ratio = 0.28 ; p = 0.0020
+
+LECTURE : p < 0,05 signifie que la différence est peu probablement due au hasard. Ce n'est PAS une preuve de causalité : d'autres facteurs (taille de l'équipe, type de projet) peuvent expliquer l'écart.

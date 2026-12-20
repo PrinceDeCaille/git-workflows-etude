@@ -1,7 +1,7 @@
-depot,groupe,debut,fin,commits,fusions,part_fusions_pct,tags_periode,fusions_analysees,taux_conflit_pct,duree_vie_mediane_j
-PrestaShop,gitflow,2023-12-18,2026-12-18,10175,3246,31.9,36,100,4.0,5.07
-magento2,gitflow,2023-12-18,2026-12-18,20020,9105,45.5,54,100,7.0,49.37
-gitextensions,gitflow,2015-01-01,2020-12-31,7384,1860,25.2,40,100,2.0,3.11
-flask,principale,2023-12-18,2026-12-18,352,142,40.3,14,100,14.0,0.02
-vue-core,principale,2023-12-18,2026-12-18,1963,19,1.0,146,0,,
-pandas,principale,2023-12-18,2026-12-18,6170,0,0.0,27,0,,
+depot,groupe,debut,fin,commits,pr_reperees,pr_fusion,pr_squash,fusions_sync_exclues,tags_periode,pr_analysees,taux_chevauchement_pct,divergence_mediane_commits,taux_conflit_pct,duree_mediane_j
+PrestaShop,gitflow,2023-12-18,2026-12-18,10175,3078,3069,9,177,36,100,15.0,12.0,0.0,2.322
+magento2,gitflow,2023-12-18,2026-12-18,20020,935,881,54,8224,54,96,3.1,0.0,2.1,28.689
+gitextensions,gitflow,2015-01-01,2020-12-31,7384,2012,1715,297,145,40,100,22.0,4.0,0.0,2.523
+flask,principale,2023-12-18,2026-12-18,352,102,98,4,44,14,100,0.0,0.0,0.0,0.065
+vue-core,principale,2023-12-18,2026-12-18,1963,1445,0,1445,19,146,100,16.0,1.0,0.0,1.032
+pandas,principale,2023-12-18,2026-12-18,6170,6163,0,6163,0,27,100,25.0,4.0,0.0,0.864
