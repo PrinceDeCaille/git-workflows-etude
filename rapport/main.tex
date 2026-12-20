@@ -1,0 +1,586 @@
+% =====================================================================
+%  Git et Gitflow : fondements, modèles de branchement et étude empirique
+%  Compiler avec pdfLaTeX (Overleaf : menu > Compiler = pdfLaTeX, BibTeX automatique)
+%  Fichiers requis : main.tex, references.bib, dossier figures/
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0pt}
+
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Git et Gitflow}
+\fancyhead[R]{\small Rapport de groupe}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+% Mentions à compléter (en rouge pour ne pas les oublier)
+\newcommand{\acompleter}[1]{\textcolor{red}{\textbf{[À COMPLÉTER : #1]}}}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{black!3},
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false
+}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title{\textbf{Git et Gitflow : fondements, modèles de branchement\\et mesure empirique du travail collaboratif}\\[0.4em]
+\large Étude comparative sur six dépôts publics et démonstration pratique}
+\author{BALI Mandjamana \and 
+MANI Emmanuel \and 
+ACOTIE Sam \and 
+DAFOGNO Kossivi Lolonyo \and 
+AREGBA-TISSOU Tchokoute Ulrich}
+\date{{Etablissement: ECOLE POLYTECHNIQUE DE LOME} \\{Filières: IA - BIG DATA \& IS \& SCOM} \\ {Cours: Migration Cloud} \\{Enseignant: M. WOAGOU} \\[0.3em] Décembre 2026}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+% ---------------------------------------------------------------------
+\begin{abstract}
+\noindent\textbf{Résumé.}
+Git s'est imposé comme système de gestion de versions de référence, et son modèle de branches léger a donné naissance à plusieurs « workflows » dont Gitflow, GitHub Flow et le développement sur tronc commun (\emph{trunk-based}). Le choix entre eux repose encore largement sur des convictions et des perceptions : la littérature que nous avons étudiée ne mesure à aucun endroit, de façon systématique, les conflits de fusion associés à ces modèles. Ce rapport présente d'abord les fondements de Git (objets, graphe acyclique, fusion, réécriture d'historique) en le situant par rapport à ses prédécesseurs centralisés comme Subversion, puis les trois grands modèles de branchement, puis un état de l'art de treize travaux. Nous proposons ensuite une démonstration reproductible de Gitflow et de GitHub Flow et une étude exploratoire de 596 \emph{pull requests} tirées de six dépôts publics (trois de « type Gitflow », trois à branche principale unique), mesurées avec Git sans rien modifier : durée de développement, divergence, chevauchement de fichiers, conflits non résolus à l'intégration et rythme des versions. Les branches des dépôts de type Gitflow sont plus longues (médiane groupée de $6{,}4$ jours contre $0{,}7$), mais sans risque de chevauchement plus élevé ($13{,}5\,\%$ contre $13{,}7\,\%$), et presque aucun conflit n'arrive non résolu à l'intégration ($2$ cas sur $296$ pour le groupe Gitflow, $0$ sur $300$ pour l'autre). Le rythme des versions ne sépare pas les groupes. L'hypothèse d'un allongement des branches est donc partiellement confirmée, celle d'un rythme de livraison différent n'est pas tranchée. L'échantillon étant petit et hétérogène, ces résultats sont indicatifs ; nous en détaillons les limites et les prolongements.
+
+\medskip
+\noindent\textbf{Mots-clés :} Git, Gitflow, GitHub Flow, développement sur tronc commun, conflits de fusion, fouille de dépôts logiciels, \emph{pull requests}.
+
+\bigskip
+\selectlanguage{english}
+\noindent\textbf{Abstract.}
+Git has become the reference version control system, and its lightweight branching has produced several workflows, among them Gitflow, GitHub Flow and trunk-based development. Choosing between them still rests largely on conviction and perception: none of the studies we reviewed systematically measures the merge conflicts associated with these models. This report first presents the foundations of Git (objects, acyclic graph, merging, history rewriting) against its centralised predecessors such as Subversion, then the three main branching models, then a review of thirteen studies. We then provide a reproducible demonstration of Gitflow and GitHub Flow, and an exploratory study of 596 pull requests sampled from six public repositories (three Gitflow-like, three with a single main branch), measured with Git without modifying anything: development duration, divergence, file overlap, unresolved conflicts at integration and release cadence. Branches in Gitflow-like repositories are longer (pooled median of $6.4$ days versus $0.7$) but their overlap rate is not higher ($13.5\%$ versus $13.7\%$), and almost no conflict reaches integration unresolved ($2$ of $296$ pull requests in the Gitflow-like group, $0$ of $300$ in the other). Release cadence does not separate the groups. The hypothesis of longer branches is therefore partially confirmed; the hypothesis of a different delivery rhythm is inconclusive. Given the small and heterogeneous sample, results are indicative only; we detail limitations and extensions.
+
+\medskip
+\noindent\textbf{Keywords:} Git, Gitflow, GitHub Flow, trunk-based development, merge conflicts, mining software repositories, pull requests.
+\selectlanguage{french}
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Un logiciel de taille réelle n'est jamais écrit par une seule personne, ni en une seule fois. Dès que plusieurs développeurs modifient les mêmes fichiers en parallèle, il faut répondre à trois questions : comment conserver l'historique, comment travailler en parallèle sans s'écraser mutuellement, et comment décider quand un travail est prêt à être livré. Les systèmes de gestion de versions répondent aux deux premières ; la troisième relève de la convention d'équipe, c'est-à-dire du \emph{modèle de branchement}.
+
+Git, conçu en 2005 par Linus Torvalds, est devenu le standard de fait. Sa particularité est que créer une branche y est presque gratuit, ce qui laisse aux équipes une très grande liberté d'organisation. Cette liberté a produit des conventions concurrentes. La plus célèbre est Gitflow, décrite en 2010 par Vincent Driessen~\cite{driessen2010} : deux branches permanentes (\texttt{main} et \texttt{develop}) et trois familles de branches temporaires (\texttt{feature/*}, \texttt{release/*}, \texttt{hotfix/*}). Face à elle, GitHub Flow, plus léger, et le développement sur tronc commun (\emph{trunk-based}) misent sur des branches courtes, voire inexistantes, et sur des intégrations très fréquentes.
+
+\subsection{Problématique}
+
+Le débat entre ces modèles se mène surtout en termes de principes : Gitflow « sécurise » les livraisons mais « complique » le travail, le tronc commun « accélère » mais « exige de la discipline ». Notre lecture de la littérature (section~\ref{sec:etat}) montre que ces affirmations reposent presque entièrement sur des perceptions de développeurs ou sur des études de cas. Nous posons donc la question suivante :
+
+\begin{quote}
+\emph{Comment Git et le modèle de branches Gitflow organisent-ils le travail collaboratif, et que montrent les données de dépôts publics sur la durée des branches, le risque de conflit de fusion et le rythme de livraison par rapport aux dépôts qui travaillent sur une branche principale unique ?}
+\end{quote}
+
+\subsection{Hypothèses}
+
+Deux hypothèses guident l'étude expérimentale (section~\ref{sec:etude}).
+\begin{description}[leftmargin=1.2cm,labelwidth=1cm]
+  \item[H1] Dans les dépôts de type Gitflow, les branches de travail vivent plus longtemps que dans les dépôts à branche principale unique, ce qui augmente le risque de conflit de fusion (plus de commits arrivés entre-temps dans la branche cible, plus de fichiers modifiés des deux côtés).
+  \item[H2] Le rythme de livraison, mesuré par le nombre de versions étiquetées par an, diffère entre les deux groupes.
+\end{description}
+Nous n'avons pas formulé d'hypothèse sur la taille des équipes. Le nombre de contributeurs de chaque dépôt est rapporté à titre de contexte (tableau~\ref{tab:depots}).
+
+\subsection{Contributions et plan}
+
+Ce rapport apporte : (i) une présentation rigoureuse de Git, de ses prédécesseurs et des trois modèles de branchement ; (ii) un état de l'art de treize travaux, organisé autour de ce qu'ils mesurent réellement de la fusion et des conflits ; (iii) une démonstration reproductible des deux modèles ; (iv) une étude exploratoire sur six dépôts publics, avec un protocole publié et des limites explicites. La section~\ref{sec:fondements} présente Git ; la section~\ref{sec:modeles} les modèles de branchement ; la section~\ref{sec:etat} l'état de l'art ; la section~\ref{sec:demo} la démonstration ; la section~\ref{sec:etude} l'étude ; les sections~\ref{sec:discussion} et~\ref{sec:conclusion} la discussion et la conclusion.
+
+% =====================================================================
+\section{Fondements : des systèmes centralisés à Git}
+\label{sec:fondements}
+
+\subsection{Les familles de systèmes de gestion de versions}
+
+Zolkifli et al.~\cite{zolkifli2018} distinguent deux grandes familles. Dans un système \emph{centralisé} (CVCS), comme CVS ou Subversion (SVN), un dépôt unique sur un serveur contient l'historique ; chaque développeur n'en détient qu'une copie de travail et doit être connecté pour valider ses changements. Dans un système \emph{distribué} (DVCS), comme Git ou Mercurial, chaque développeur possède un dépôt complet : l'historique entier est local, le réseau ne sert qu'à échanger des commits, et chaque clone constitue de fait une sauvegarde.
+
+Subversion, lancé en 2000 pour corriger les limites de CVS, a longtemps été le système dominant en entreprise. Il numérote les révisions de façon globale et séquentielle, et une branche y est une copie de répertoire. Bird et al.~\cite{bird2009} rappellent que SVN ne suivait pas explicitement les informations de fusion avant sa version~1.5, et que celle-ci ne suit que les fusions postérieures à son adoption. Git, de son côté, enregistre la fusion dans l'historique lui-même.
+
+L'adoption s'est déplacée vers les systèmes distribués : dans l'enquête de Brindescu et al.~\cite{brindescu2014}, $65\,\%$ des répondants utilisaient un DVCS et $35\,\%$ un CVCS. Les mêmes auteurs observent sur $132$ dépôts open source que les commits sont plus petits sous Git (en moyenne $27{,}2$ lignes modifiées contre $40{,}1$ sous SVN) et que les développeurs préfèrent les DVCS pour leurs fonctions propres (valider en local, brancher et fusionner à faible coût). Ces observations sont corrélationnelles : les dépôts Git étaient aussi plus jeunes, et les dépôts « hybrides » (passés de SVN à Git) montraient déjà des commits petits avant la migration, ce qui suggère un effet de culture de projet autant que d'outil.
+
+Cette section sert de contexte historique ; le thème du rapport est Git et son modèle de branches, non la comparaison des systèmes.
+
+\subsection{Le modèle de données de Git}
+
+Git est, au fond, un magasin d'objets adressés par leur contenu. Quatre types d'objets suffisent :
+\begin{itemize}
+  \item le \textbf{blob} contient le contenu d'un fichier ;
+  \item l'\textbf{arbre} (\emph{tree}) associe des noms à des blobs et à d'autres arbres, et représente un répertoire ;
+  \item le \textbf{commit} pointe vers un arbre (l'instantané du projet), vers un ou plusieurs commits parents, et porte un auteur, une date et un message ;
+  \item l'\textbf{étiquette} (\emph{tag}) donne un nom stable à un commit, typiquement une version livrée.
+\end{itemize}
+Chaque objet est identifié par une empreinte cryptographique de son contenu (SHA-1). Il en résulte que l'historique est un \textbf{graphe orienté acyclique} (DAG) de commits : un commit à deux parents est une fusion, un commit qui a deux enfants est un point de bifurcation~\cite{bird2009,chacon2014}. Contrairement à SVN, deux identifiants Git ne permettent pas, à eux seuls, de savoir lequel est le plus ancien : il faut parcourir le graphe.
+
+Git manipule trois zones : le \emph{répertoire de travail} où l'on édite, l'\emph{index} (zone de préparation) où l'on choisit ce qui entrera dans le prochain commit, et le \emph{dépôt} qui stocke les commits~\cite{chacon2014}. Une \textbf{branche} n'est qu'un pointeur mobile vers un commit : créer une branche revient à écrire une référence de quelques dizaines d'octets, d'où son faible coût.
+
+\subsection{Intégrer le travail : fusion, avance rapide, rebasage}
+
+Il existe plusieurs façons d'intégrer une branche dans une autre, et elles laissent des traces différentes dans le graphe.
+\begin{itemize}
+  \item La \textbf{fusion à trois points} (\emph{three-way merge}, \texttt{git merge}) compare les deux pointes de branche avec leur ancêtre commun et crée un \emph{commit de fusion} à deux parents. L'option \texttt{--no-ff} force ce commit même lorsqu'il ne serait pas nécessaire : c'est ce qui conserve visible l'existence d'une branche de fonctionnalité.
+  \item L'\textbf{avance rapide} (\emph{fast-forward}) déplace simplement le pointeur si la branche cible n'a pas divergé. Aucun commit de fusion n'est créé, donc aucune trace de la fusion.
+  \item Le \textbf{rebasage} (\texttt{git rebase}) rejoue les commits d'une branche sur une autre base : le contenu, l'auteur et la date d'auteur sont conservés, mais les empreintes changent et l'historique devient linéaire~\cite{bird2009}.
+  \item La \textbf{fusion avec écrasement} (\emph{squash merge}), proposée par les plateformes d'hébergement, condense toute une branche en un seul commit sur la branche cible. L'historique est propre, mais l'existence et la durée de la branche d'origine disparaissent du graphe.
+  \item Le \textbf{cherry-pick} recopie un commit isolé sur une autre branche, avec une nouvelle empreinte.
+\end{itemize}
+
+Un \textbf{conflit} survient quand les deux côtés ont modifié les mêmes lignes du même fichier depuis leur ancêtre commun et que Git ne peut pas choisir seul. La résolution est alors manuelle, puis enregistrée dans le commit de fusion~\cite{bird2009}. Zolkifli et al.~\cite{zolkifli2018} rappellent la taxonomie des stratégies de fusion (non structurée, c'est-à-dire textuelle ; structurée, fondée sur la syntaxe du langage ; semi-structurée, qui combine les deux) ; Git emploie par défaut la fusion textuelle. Un conflit textuel est donc un événement rare et local, mais il est le signe visible d'un phénomène plus large : des modifications concurrentes sur la même zone du fichier.
+
+\subsection{Conséquences pour qui étudie les fusions}
+
+Bird et al.~\cite{bird2009} dressent la liste des « périls » de la fouille de dépôts Git. Trois nous concernent directement. D'abord, l'avance rapide et le rebasage rendent des fusions invisibles dans le graphe. Ensuite, un commit de fusion n'indique pas toujours sa branche d'origine : leur heuristique retrouve la source dans $97{,}9\,\%$ des $2\,971$ fusions détectables, mais ce rappel ne porte que sur les fusions déjà visibles. Enfin, l'historique peut être réécrit par son propriétaire. Ces précautions justifient les choix de notre protocole (section~\ref{sec:protocole}), en particulier le traitement séparé des fusions de \emph{pull requests} et des simples fusions de synchronisation entre branches.
+
+% =====================================================================
+\section{Les modèles de branchement}
+\label{sec:modeles}
+
+Un modèle de branchement est une convention d'équipe qui fixe quelles branches existent, d'où elles partent, où elles retournent, et quand une version est publiée. Moussa et al.~\cite{moussa2026} les classent selon deux critères : la durée de vie attendue des branches de développement, et la fréquence de leurs fusions.
+
+\subsection{Gitflow}
+
+Gitflow~\cite{driessen2010} s'organise autour de deux branches permanentes et de trois familles de branches temporaires (on la retrouve concrètement dans la démonstration de la section~\ref{sec:demo}, figure~\ref{fig:demo-gitflow}) :
+\begin{itemize}
+  \item \texttt{main} contient uniquement le code livré ; chaque commit y est une version étiquetée (\emph{tag}) ;
+  \item \texttt{develop} est la branche d'intégration : elle rassemble les fonctionnalités terminées en vue de la prochaine version ;
+  \item \texttt{feature/*} part de \texttt{develop} et y retourne une fois la fonctionnalité terminée ;
+  \item \texttt{release/*} part de \texttt{develop} quand la version est jugée complète ; on n'y fait que des corrections et des réglages (numéro de version) ; elle est ensuite fusionnée dans \texttt{main} (avec une étiquette) \emph{et} dans \texttt{develop} ;
+  \item \texttt{hotfix/*} part de \texttt{main} pour corriger d'urgence une version livrée ; elle est fusionnée dans \texttt{main} (nouvelle étiquette) \emph{et} dans \texttt{develop}.
+\end{itemize}
+La caractéristique structurelle de Gitflow est donc que \textbf{chaque correctif de version et chaque branche de livraison doit être intégré deux fois}, ce qui multiplie les occasions de fusion. L'auteur lui-même a ajouté en 2020 une note de réflexion à son billet : le modèle convient aux logiciels livrés en versions explicites et maintenues en parallèle, moins aux applications web livrées en continu~\cite{driessen2010}.
+
+\subsection{GitHub Flow}
+
+GitHub Flow se réduit à une branche permanente (\texttt{main}, toujours déployable) et des branches de fonctionnalité de courte durée, intégrées par \emph{pull request} après revue et vérifications automatiques. Il n'y a ni \texttt{develop}, ni branche de livraison, ni branche de correctif : une correction suit le même chemin qu'une fonctionnalité. Moussa et al.~\cite{moussa2026} le rattachent au développement sur tronc commun ou au \emph{feature branching} de courte durée, alors que Lopes et al.~\cite{lopes2025} le rangent dans la catégorie « \emph{branch-based} » : la frontière entre les catégories dépend donc de l'étude.
+
+\subsection{Développement sur tronc commun}
+
+Dans le développement sur tronc commun (\emph{trunk-based}), les développeurs intègrent leurs changements plusieurs fois par jour dans une seule branche distante, le tronc, avec peu ou pas de branches de longue durée. Lopes et al.~\cite{lopes2025} le décrivent comme adapté aux projets rapides, aux équipes réduites et expérimentées ; il exige en contrepartie une bonne chaîne de tests automatiques et, souvent, des mécanismes pour masquer les fonctionnalités inachevées.
+
+\subsection{Les variantes et leurs critères de comparaison}
+
+D'autres modèles existent (GitLab Flow, qui ajoute des branches d'environnement ; OneFlow, qui supprime \texttt{develop}). Les travaux de littérature grise les comparent selon la complexité, la gestion des livraisons, le parallélisme et les conflits~\cite{uppala2024,mamidi2025}, mais sans mesure : nous les mentionnons pour mémoire (section~\ref{sec:grise}). Nous retenons ici trois critères d'analyse, que nous réutiliserons dans l'étude : (i) la \textbf{durée de vie} des branches ; (ii) leur \textbf{divergence} avec la branche cible ; (iii) le \textbf{rythme de livraison}.
+
+\begin{table}[H]
+\centering
+\caption{Comparaison structurelle des trois modèles.}
+\label{tab:modeles}
+\small
+\begin{tabularx}{\textwidth}{@{}lYYY@{}}
+\toprule
+ & \textbf{Gitflow} & \textbf{GitHub Flow} & \textbf{Tronc commun} \\
+\midrule
+Branches permanentes & \texttt{main}, \texttt{develop} & \texttt{main} & tronc unique \\
+Branches temporaires & feature, release, hotfix & feature (courte) & très courtes ou aucune \\
+Livraison & branche \texttt{release} puis étiquette sur \texttt{main} & déploiement depuis \texttt{main} & déploiement depuis le tronc \\
+Correctif urgent & \texttt{hotfix} puis double fusion & même chemin qu'une fonctionnalité & même chemin \\
+Intégrations par version & plusieurs (feature, release, hotfix) & une par changement & une par changement \\
+Usage typique & versions explicites, maintenance parallèle & application web, livraison continue & petites équipes, tests automatisés solides \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{État de l'art}
+\label{sec:etat}
+
+Cet état de l'art s'appuie sur treize travaux, que nous répartissons en deux catégories. La première rassemble huit études en lien direct avec notre sujet : elles portent sur les systèmes de gestion de versions, les modèles de branchement, la fusion ou l'intégration des contributions, et forment le socle de notre réflexion (section~\ref{sec:socle}). La seconde regroupe cinq travaux relevant de la littérature descriptive ou grise, que nous citons avec leurs limites (section~\ref{sec:grise}). Nous dégageons ensuite la lacune que notre étude cherche à combler (section~\ref{sec:lacune}). Les limites signalées pour chaque travail proviennent de notre lecture critique.
+
+\subsection{Les études empiriques qui forment le socle}
+\label{sec:socle}
+
+\paragraph{Perceptions des développeurs : Lopes et al. (2025).}
+Lopes et al.~\cite{lopes2025} comparent les workflows \emph{branch-based} et \emph{trunk-based} par une enquête ($54$ réponses dont $50$ analysées) et $22$ entretiens semi-structurés auprès de développeurs brésiliens. Dans l'enquête, $84\,\%$ décrivent un workflow \emph{branch-based}, $12\,\%$ un workflow \emph{trunk-based}. Gitflow n'est cité explicitement que trois fois : les modèles personnalisés dominent. Les équipes \emph{trunk-based} sont plus petites (médiane $3$ contre $5{,}5$) et un peu plus expérimentées (médiane de $10$ ans contre $7$), mais le test statistique a une puissance de $32{,}9\,\%$ et les auteurs s'abstiennent de conclure. Sur les conflits, les participants sont ambivalents : les branches longues deviennent obsolètes et sources de conflits (quatre mentions), tandis que le tronc commun produit « moins d'échecs de fusion » (deux mentions) mais des interférences entre commits (cinq mentions). \emph{Aucun conflit n'est mesuré.} L'étude présente en outre des fragilités : la définition binaire des catégories range dans « \emph{branch-based} » des pratiques proches du tronc commun, la classification est faite par un seul binôme sans accord mesuré, et le texte annonce $75\,\%$ de seniors parmi les interviewés quand la figure en donne environ $68\,\%$.
+
+\paragraph{Le modèle des \emph{pull requests} : Gousios et al. (2014).}
+Gousios et al.~\cite{gousios2014} étudient $291$ projets GitHub (Ruby, Python, Java, Scala) et $166\,884$ \emph{pull requests}. Environ $85\,\%$ sont finalement fusionnées, $80\,\%$ en moins de $3{,}7$ jours et $30\,\%$ en moins d'une heure. La décision de fusion dépend surtout du fait que la \emph{pull request} touche du code récemment modifié (variable \texttt{commits\_on\_files\_touched}) ; les contributeurs externes ne sont pas traités différemment des membres du cœur. Parmi les \emph{pull requests} non fusionnées, $27\,\%$ le sont pour des raisons « temporelles » (obsolètes, remplacées, travail concurrent). Mais le mot « conflit » est approché par un proxy lexical (sa présence dans les commentaires) et la raison « \emph{conflict} » ($5\,\%$) désigne en fait une fonctionnalité déjà en cours ailleurs, non un conflit textuel. Cette étude nous intéresse pour deux raisons : elle montre que \emph{la concurrence de travail sur les mêmes fichiers est un déterminant majeur du sort d'une contribution}, ce qui justifie notre métrique de chevauchement ; et sa détection de fusion ne teste que la branche \texttt{master}, ce qui la rend peu adaptée aux modèles à plusieurs branches d'intégration.
+
+\paragraph{Pièges de la fouille de dépôts Git : Bird et al. (2009).}
+Bird et al.~\cite{bird2009} catalogue neuf promesses et sept périls de la fouille de dépôts Git, illustrés sur $30$ projets ($2\,971$ fusions, rappel de $97{,}9\,\%$ de leur heuristique de source de fusion). C'est un article méthodologique et non une étude contrôlée ; il documente toutefois précisément ce qu'un chercheur ne voit pas : fusions à avance rapide, historique réécrit, branche d'origine inconnue. Nous en tirons nos précautions de mesure (section~\ref{sec:protocole}).
+
+\paragraph{Effet de l'outil sur les changements : Brindescu et al. (2014).}
+L'étude de Brindescu et al.~\cite{brindescu2014} croise une enquête ($820$ répondants) et la fouille de $132$ dépôts ($358\,300$ commits). Ses résultats sur la taille des commits, le découpage des changements et l'écrasement de commits (pratiqué par $30\,\%$ des répondants, davantage en DVCS) éclairent ce qui entre dans une fusion. Mais les commits de fusion sont \emph{exclus} du corpus : l'étude ne peut rien dire de la fusion ni des conflits. Les tests sont en outre appliqués commit par commit, alors que les commits d'un même dépôt ne sont pas indépendants.
+
+\paragraph{Intégration continue : Vasilescu et al. (2015).}
+Vasilescu et al.~\cite{vasilescu2015} suivent $246$ projets GitHub avant et après l'adoption de Travis-CI. Après l'adoption, les cœurs d'équipe fusionnent environ $20{,}5\,\%$ de \emph{pull requests} en plus ($e^{0{,}187}$ dans un modèle binomial négatif à inflation de zéros), et moins de \emph{pull requests} sont rejetées ; en revanche, pas de baisse des bugs signalés par les utilisateurs. Les auteurs qualifient eux-mêmes l'étude de préliminaire ; nos lectures critiques relèvent des observations non indépendantes (une ligne par projet et par mois, sans effet de projet) et un possible biais de survie. Cet article concerne l'intégration continue, qu'il relie au modèle de \emph{pull requests}, mais non le choix du modèle de branchement.
+
+\paragraph{Branchement et qualité : Shihab et al. (2012).}
+Shihab et al.~\cite{shihab2012} relient des mesures de branchement à la qualité sur Windows Vista et Windows~7 (l'unité d'analyse est le binaire). Ils étudient l'activité de branchement, la dispersion des changements entre familles de branches, la profondeur des branches et deux formes de désalignement (architectural et organisationnel). Dans leurs modèles de régression, ajouter l'activité de branchement à un modèle de base fait passer le $R^2$ de $72\,\%$ à $75\,\%$ (Vista) et de $17\,\%$ à $18\,\%$ (Windows~7) ; la dispersion entre familles de branches ajoute quelques points supplémentaires. Les auteurs concluent que l'alignement organisationnel pèse plus que l'alignement architectural. Il s'agit d'associations sur deux versions d'un même produit industriel, avec des défaillances après livraison reliées aux branches de manière proportionnelle faute de données par branche ; aucun conflit de fusion n'est mesuré. Nous nous appuyons sur la version en ligne de l'article.
+
+\paragraph{Stratégie de branchement et succès des \emph{builds} : Moussa et al. (2026).}
+C'est l'étude la plus proche de notre sujet. Moussa et al.~\cite{moussa2026} classent des projets en quatre archétypes à partir de la structure de leurs branches (une seule branche ; tronc commun si la durée de vie médiane des branches d'intégration est inférieure à sept jours ; \emph{feature branching} au-delà ; Gitflow à partir de trois branches de longue durée), sur $2{,}6$ millions de \emph{builds} de TravisTorrent ($1\,359$ projets) puis sur les journaux de GitHub Actions (GHALogs, $28\,322$ projets). Le taux de succès des \emph{builds} de Gitflow est le plus bas dans les deux jeux (par exemple $55{,}5\,\%$ contre $73{,}3\,\%$ pour le tronc commun sur TravisTorrent). Ils recommandent de garder les branches d'intégration sous sept jours. Notre lecture critique relève toutefois plusieurs fragilités : les prédicteurs dominants sont des variables de \emph{build} connues après coup, et non des variables de branchement ; la comparaison entre stratégies n'est contrôlée ni pour le langage ni pour la taille d'équipe ; le gain apporté par les variables de branchement est minime (une baisse de $0{,}008$ de l'AUC-ROC sans elles) ; la validation de l'étiquetage ne porte que sur $22$ projets Gitflow ; et le texte affirme un « même ordre » des stratégies dans les deux jeux, alors que sa propre réponse à RQ3 indique que seul le rang de Gitflow est constant. Nous le retenons donc comme une \emph{association} plausible entre branches longues et instabilité d'intégration, non comme une preuve causale. Là encore, \emph{les conflits de fusion ne sont pas traités} : seules des métriques de dynamique de fusion sont employées.
+
+\paragraph{Cadre général : Zolkifli et al. (2018).}
+Zolkifli et al.~\cite{zolkifli2018} proposent une revue narrative des systèmes de gestion de versions. Sans protocole de recherche et avec des erreurs de citation que nos lectures ont relevées, elle ne sert ici que d'introduction aux notions de CVCS et DVCS et à la taxonomie des stratégies de fusion.
+
+\subsection{Littérature complémentaire et grise}
+\label{sec:grise}
+
+Cinq autres travaux traitent du même thème sans en faire une mesure fiable. Nous les citons avec leurs limites.
+\begin{itemize}
+  \item Ghodke et Chavan~\cite{ghodke2024} offrent une vue d'ensemble pédagogique de Git, non empirique, dans laquelle nos lectures ont relevé quelques inexactitudes techniques.
+  \item de Farias et al.~\cite{defarias} décrivent l'adaptation de Gitflow à la conception de matériel (HDL) sur un seul projet : $501$ tickets, $491$ demandes de fusion dont $88{,}4\,\%$ fusionnées, $434$ pipelines dont $77{,}2\,\%$ réussis. Un cas unique, sans comparaison, dont le support de publication n'est pas précisé dans le texte consulté.
+  \item Mamidi~\cite{mamidi2025} propose un guide conceptuel illustré par une étude de cas anonyme (délai moyen d'intégration en baisse d'environ $40\,\%$, indice de préparation à la livraison de $70\,\%$ à plus de $90\,\%$), sans protocole vérifiable.
+  \item Shakikhanli et Bilicki~\cite{shakikhanli2024} exploitent une base de plus de $50\,000$ projets GitHub et concluent que les projets très productifs adoptent surtout GitHub Flow et Gitflow plutôt que le tronc commun ; mais les critères d'affectation d'un projet à une stratégie ne sont pas décrits, et le texte annonce quatre questions de recherche alors que deux seulement sont listées.
+  \item Uppala~\cite{uppala2024}, préprint non relu par des pairs, compare conceptuellement Gitflow, une variante et OneFlow selon leur complexité, la gestion des livraisons et les conflits de fusion. Aucune variable n'est mesurée : ses affirmations sur les conflits ne sont pas testées.
+\end{itemize}
+
+\subsection{Synthèse et lacune}
+\label{sec:lacune}
+
+\begin{table}[H]
+\centering
+\caption{Ce que chaque étude mesure, et ce qu'elle ne mesure pas.}
+\label{tab:synthese}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{2.6cm}YYY@{}}
+\toprule
+\textbf{Étude} & \textbf{Données} & \textbf{Constat principal} & \textbf{Conflits de fusion} \\
+\midrule
+Lopes et al. 2025~\cite{lopes2025} & Enquête (50) et 22 entretiens & $84\,\%$ \emph{branch-based} ; trunk-based : équipes plus petites & Perceptions seulement \\
+Gousios et al. 2014~\cite{gousios2014} & 166\,884 PR, 291 projets & Fusion rapide ; travail concurrent sur mêmes fichiers important & Proxy lexical \\
+Bird et al. 2009~\cite{bird2009} & 30 projets, 2\,971 fusions & Fusions invisibles (avance rapide, rebasage) & Non mesurés \\
+Brindescu et al. 2014~\cite{brindescu2014} & 820 réponses, 132 dépôts & Commits plus petits en DVCS & Commits de fusion exclus \\
+Vasilescu et al. 2015~\cite{vasilescu2015} & 246 projets & CI : plus de PR fusionnées & Non mesurés \\
+Shihab et al. 2012~\cite{shihab2012} & Windows Vista et 7 & Branchement associé à plus de défauts & Non mesurés \\
+Moussa et al. 2026~\cite{moussa2026} & 2,6 M de \emph{builds}, 28\,322 projets & Gitflow : taux de succès de \emph{build} plus bas & Non mesurés \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Le tableau~\ref{tab:synthese} montre la lacune : \textbf{aucune de ces études ne mesure de façon systématique les conflits de fusion, ni leur risque, en fonction du modèle de branchement}. Les uns les demandent aux développeurs, d'autres les excluent des données, d'autres encore ne les voient pas. Notre étude cherche à compléter ce point avec des mesures directes, bien qu'exploratoires, sur des dépôts publics.
+
+% =====================================================================
+\section{Démonstration pratique : Gitflow et GitHub Flow}
+\label{sec:demo}
+
+Pour rendre les modèles de la section~\ref{sec:modeles} concrets, nous avons écrit un script \texttt{demo\_gitflow.sh} qui rejoue, dans un dépôt temporaire, le même petit projet selon deux modes : \texttt{gitflow} et \texttt{githubflow}. Chaque commande est affichée avant d'être exécutée ; l'option \texttt{PAUSE=1} permet de commenter chaque étape en direct.
+
+\subsection{Scénario Gitflow}
+
+Le scénario enchaîne les étapes suivantes, qui illustrent chacune un mécanisme de la section~\ref{sec:fondements}.
+\begin{enumerate}
+  \item \textbf{Initialisation} : création de \texttt{main} (un commit « Initialisation du projet ») puis de \texttt{develop}.
+  \item \textbf{Deux fonctionnalités en parallèle} : \texttt{feature/login} et \texttt{feature/profil}, chacune avec un commit, créées depuis \texttt{develop}.
+  \item \textbf{Fusion avec \texttt{--no-ff}} dans \texttt{develop} : chaque fusion produit un commit à deux parents.
+  \item \textbf{Conflit volontaire} : les deux fonctionnalités modifient la même ligne d'un même fichier ; la seconde fusion s'arrête, le conflit est résolu à la main et enregistré (commit « Fusion de feature/profil (conflit résolu) »).
+  \item \textbf{Branche de livraison} \texttt{release/1.0} : un commit (« Numéro de version 1.0 et derniers réglages »), puis fusion dans \texttt{main} avec l'étiquette \texttt{v1.0}.
+  \item \textbf{Correctif urgent} \texttt{hotfix/1.0.1} : créé depuis \texttt{main}, fusionné dans \texttt{main} (étiquette \texttt{v1.0.1}).
+  \item \textbf{Réintégration} de \texttt{release/1.0} et de \texttt{hotfix/1.0.1} dans \texttt{develop}, pour que le correctif ne soit pas perdu à la prochaine version.
+  \item \textbf{Lecture du graphe} avec \texttt{git log --graph --oneline --all --decorate}.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/demo_gitflow_graphe.png}
+\caption{Graphe produit par la démonstration Gitflow (\texttt{git log --graph --oneline --all --decorate}). Les deux étiquettes \texttt{v1.0} et \texttt{v1.0.1} sont sur \texttt{main} ; \texttt{develop} est en avance car il a réintégré la branche de livraison et le correctif.}
+\label{fig:demo-gitflow}
+\end{figure}
+
+Trois lectures de la figure~\ref{fig:demo-gitflow} méritent d'être soulignées. D'abord, l'historique garde la \emph{forme} du travail : les branches de fonctionnalité sont visibles parce que \texttt{--no-ff} a forcé les commits de fusion. Ensuite, le commit de résolution de conflit est un commit de fusion ordinaire : Git ne distingue pas une fusion « propre » d'une fusion « avec conflit » dans l'historique, ce qui explique la difficulté de les compter après coup~\cite{bird2009}. Enfin, la \textbf{double intégration} apparaît clairement : le correctif \texttt{hotfix/1.0.1} est fusionné dans \texttt{main} \emph{puis} dans \texttt{develop}.
+
+\subsection{Scénario GitHub Flow}
+
+Le même projet est ensuite rejoué avec une seule branche permanente : une fonctionnalité \texttt{feature-login} fusionnée par \emph{pull request} (étiquette \texttt{v1.0}), puis un correctif \texttt{fix-login} traité exactement de la même façon (étiquette \texttt{v1.0.1}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/demo_githubflow_graphe.png}
+\caption{Graphe produit par la démonstration GitHub Flow : un seul chemin vers la production, sans \texttt{develop}, sans branche de livraison ni de correctif.}
+\label{fig:demo-githubflow}
+\end{figure}
+
+\subsection{Ce que la démonstration montre, et ne montre pas}
+
+La comparaison des figures~\ref{fig:demo-gitflow} et~\ref{fig:demo-githubflow} rend visible le compromis structurel : le même résultat (deux versions livrées) demande, sous Gitflow, davantage de branches, davantage de fusions et une double intégration des correctifs ; sous GitHub Flow, un historique plus court et plus lisible, mais aucune branche stable intermédiaire entre le travail en cours et la production. La démonstration ne prouve rien sur la fréquence réelle des conflits dans des projets réels : elle illustre un mécanisme. C'est l'objet de l'étude de la section suivante.
+
+% =====================================================================
+\section{Étude expérimentale sur six dépôts publics}
+\label{sec:etude}
+
+\subsection{Question et hypothèses}
+
+L'étude teste, sur des dépôts publics, les hypothèses H1 et H2 énoncées en introduction. Nous la présentons comme \textbf{exploratoire} : six dépôts, un tirage de $100$ \emph{pull requests} par dépôt, et une comparaison de groupes de trois dépôts.
+
+\subsection{Dépôts retenus}
+\label{sec:depots}
+
+Nous avons formé deux groupes. Le premier, « \textbf{type Gitflow} », rassemble des dépôts qui entretiennent une branche d'intégration distincte de la branche de livraison (\texttt{develop}, branches de version) ; le second, « \textbf{branche principale} », des dépôts dont les \emph{pull requests} visent directement la branche principale. Cette classification est approximative : les dépôts réels n'appliquent presque jamais un modèle à la lettre, et nous ne l'avons pas validée par une règle automatique, contrairement à Moussa et al.~\cite{moussa2026}.
+
+\begin{table}[H]
+\centering
+\caption{Dépôts étudiés. Commits et contributeurs distincts (auteurs) sur la fenêtre d'observation.}
+\label{tab:depots}
+\small
+\begin{tabularx}{\textwidth}{@{}lllYrr@{}}
+\toprule
+\textbf{Dépôt} & \textbf{Groupe} & \textbf{Fenêtre} & \textbf{Nature du projet} & \textbf{Commits} & \textbf{Contrib.} \\
+\midrule
+PrestaShop & Gitflow & 2023-12 à 2026-12 & Plateforme e-commerce (PHP) & 10\,175 & 238 \\
+magento2 & Gitflow & 2023-12 à 2026-12 & Plateforme e-commerce (PHP) & 20\,020 & 393 \\
+gitextensions & Gitflow & 2015-01 à 2020-12 & Interface graphique pour Git & 7\,384 & 288 \\
+flask & Principale & 2023-12 à 2026-12 & Bibliothèque web (Python) & 352 & 36 \\
+vue-core & Principale & 2023-12 à 2026-12 & Bibliothèque web (JavaScript) & 1\,963 & 299 \\
+pandas & Principale & 2023-12 à 2026-12 & Bibliothèque de données (Python) & 6\,170 & 1\,009 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Deux précautions de lecture s'imposent d'emblée. Les fenêtres diffèrent : cinq dépôts sont observés sur les trois dernières années, \texttt{gitextensions} sur la période 2015--2020. Et la nature des produits n'est pas comparable : deux plateformes commerciales d'un côté, des bibliothèques de l'autre. Le nombre de contributeurs ne sépare pas les groupes (de $36$ à $1\,009$ des deux côtés) ; nous le rapportons à titre de contexte et ne testons pas son effet.
+
+\subsection{Protocole de mesure}
+\label{sec:protocole}
+
+\paragraph{Principe.}
+La mesure se fait sur des clones « nus et partiels » (\texttt{git clone --{}-bare --{}-filter=tree:0}), avec Git $\geq 2.38$. Aucun dépôt n'est modifié ; aucun conflit n'est réellement résolu. Le script \texttt{mesure.py} et le script d'analyse \texttt{analyse.py} sont décrits en annexe~\ref{sec:annexe-repro}.
+
+\paragraph{Unité d'analyse : la \emph{pull request}.}
+Notre première version du protocole tirait au hasard des commits de fusion. Elle s'est révélée invalide : une grande part des commits de fusion ne sont pas des branches de fonctionnalité mais de simples synchronisations entre branches longues (par exemple « \texttt{Merge branch '2.4-develop'} » dans magento2, plus de $55\,\%$ des fusions ; environ $30\,\%$ dans flask). Ces fusions mélangeaient des objets de nature différente et nous les avons écartées. La version finale ne mesure que des \emph{pull requests}, repérées de deux façons :
+\begin{itemize}
+  \item \textbf{PR par fusion} : commit de fusion à deux parents dont le message commence par « \texttt{Merge pull request \#N} » ou se termine par « \texttt{(\#N)} » ;
+  \item \textbf{PR écrasée} (\emph{squash}) : commit à un seul parent dont le titre se termine par « \texttt{(\#N)} ». Dans ce cas, la branche d'origine a disparu du graphe de la branche cible ; nous la reconstruisons grâce à la référence \texttt{refs/pull/N/head} que GitHub conserve~\cite{bird2009}.
+\end{itemize}
+Les fusions de synchronisation sont comptées puis exclues. Cette double reconnaissance traite tous les dépôts de la même façon : vue-core et pandas n'ont que des PR écrasées, PrestaShop presque uniquement des PR par fusion.
+
+\paragraph{Échantillon.}
+Pour chaque dépôt, $100$ PR sont tirées au hasard (graine $42$, résultats reproductibles) parmi celles repérées sur la fenêtre ; $96$ ont pu être mesurées pour magento2, soit $596$ PR au total. Dans magento2, seule une petite part des commits passe par une PR (environ $5\,\%$ d'après notre inventaire) : la PR n'est pas son mode d'intégration dominant, ce qui limite la représentativité de ce dépôt.
+
+\paragraph{Métriques.}
+\begin{description}[leftmargin=0.6cm]
+  \item[Durée apparente de développement:] Temps écoulé entre le premier commit de la PR (date d'auteur) et son intégration. Elle est calculée à partir des dates de commit, non du temps d'ouverture de la PR sur la plateforme.
+  \item[Divergence:] Nombre de commits arrivés dans la branche cible depuis le point de départ de la PR, c'est-à-dire pendant qu'elle était en cours.
+  \item[Chevauchement:] Nombre de fichiers modifiés \emph{à la fois} par la PR et par la branche cible depuis le point de départ de la PR ; nous rapportons la part des PR dont ce nombre est non nul. C'est un indicateur du \emph{risque} de conflit, non un conflit. Les fichiers d'accompagnement modifiés par presque toutes les PR sans signifier un risque de conflit de code sont ignorés : journaux de modifications (\texttt{CHANGES}, \texttt{CHANGELOG}, \texttt{whatsnew}), fichiers de verrouillage de dépendances (\texttt{package-lock.json}, \texttt{pnpm-lock.yaml}, \texttt{composer.lock}, etc.), traductions (\texttt{.xlf}, \texttt{.po}). Sans ce filtre, le chevauchement était gonflé par quelques fichiers « chauds ».
+  \item[Conflit non résolu à l'intégration:] La fusion finale produit-elle un conflit ? Elle est rejouée sans rien modifier avec \texttt{git merge-tree --{}-write-tree --{}-name-only}. GitHub interdit de fusionner une PR en conflit : ce taux est donc \emph{naturellement proche de zéro} et ne mesure pas la fréquence des conflits résolus en amont par les contributeurs.
+  \item[Rythme de livraison:] Nombre moyen d'étiquettes de version par an sur la période. Il inclut éventuellement des préversions.
+\end{description}
+
+\paragraph{Statistiques.}
+Intervalles de confiance de Wilson à $95\,\%$ pour les proportions ; test de Mann--Whitney pour les variables continues et test exact de Fisher pour les proportions, sur les PR groupées par groupe. Puisque trois dépôts seulement forment chaque groupe, nous ajoutons un \textbf{test de robustesse} (retrait d'un dépôt à la fois) qui vérifie si le sens du résultat est conservé dans les six retraits. Les valeurs $p$ sont fournies à titre indicatif : les PR d'un même dépôt ne sont pas indépendantes (pseudo-réplication), ce qui tend à les rendre trop optimistes.
+
+\subsection{Résultats}
+\label{sec:resultats}
+
+Le tableau~\ref{tab:resultats} regroupe les résultats par dépôt.
+
+\begin{table}[H]
+\centering
+\caption{Résultats par dépôt. Durée : médiane en jours [Q1--Q3]. Divergence : médiane en commits. Chevauchement et conflit : part des PR mesurées, avec intervalle de Wilson à $95\,\%$.}
+\label{tab:resultats}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lrrYrYYr@{}}
+\toprule
+\textbf{Dépôt} & \textbf{PR repérées} & \textbf{PR mesurées} & \textbf{Durée [Q1--Q3]} & \textbf{Div.} & \textbf{Chevauch. (\%)} & \textbf{Conflit non résolu (\%)} & \textbf{Tags/an} \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Type Gitflow}} \\
+PrestaShop & 3\,078 & 100 & 2{,}32 [0{,}68--11{,}52] & 12 & 15 [9--23] & 0 [0--4] & 12,0 \\
+magento2 & 935 & 96 & 28{,}69 [11{,}03--108{,}9] & 0 & 3 [1--9] & 2 [1--7] & 18,0 \\
+gitextensions & 2\,012 & 100 & 2{,}52 [0{,}66--10{,}30] & 4 & 22 [15--31] & 0 [0--4] & 6,7 \\
+\midrule
+\multicolumn{8}{@{}l}{\emph{Branche principale}} \\
+flask & 102 & 100 & 0{,}06 [0{,}00--11{,}54] & 0 & 0 [0--4] & 0 [0--4] & 4,7 \\
+vue-core & 1\,445 & 100 & 1{,}03 [0{,}03--8{,}30] & 1 & 16 [10--24] & 0 [0--4] & 48,7 \\
+pandas & 6\,163 & 100 & 0{,}86 [0{,}26--3{,}25] & 4 & 25 [18--34] & 0 [0--4] & 9,0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les fusions de synchronisation écartées sont au nombre de $177$ (PrestaShop), $8\,224$ (magento2), $145$ (gitextensions), $44$ (flask), $19$ (vue-core) et $0$ (pandas). Parmi les PR repérées, les PR écrasées sont au nombre de $9$ sur $3\,078$ (PrestaShop), $54$ sur $935$ (magento2), $297$ sur $2\,012$ (gitextensions), $4$ sur $102$ (flask), et représentent la totalité de celles de vue-core ($1\,445$) et de pandas ($6\,163$). C'est pour ces deux derniers que la reconstruction par \texttt{refs/pull/N/head} est indispensable.
+
+\paragraph{Durée apparente de développement (H1).}
+Les trois médianes du groupe Gitflow ($2{,}32$ ; $2{,}52$ et $28{,}69$ jours) dépassent chacune les trois médianes du groupe à branche principale ($0{,}06$ ; $1{,}03$ et $0{,}86$ jour). Groupées, elles valent $6{,}4$ jours contre $0{,}7$ jour ($p<10^{-4}$, Mann--Whitney). Le sens du résultat est conservé dans les six retraits d'un dépôt. Magento2 contribue fortement à l'écart (médiane de près de $29$ jours), mais l'écart persiste sans lui.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/graphique_duree.png}
+\caption{Durée apparente de développement des \emph{pull requests} (échelle logarithmique). Boîtes : quartiles ; trait : médiane. Rouge : type Gitflow ; bleu : branche principale.}
+\label{fig:duree}
+\end{figure}
+
+\paragraph{Divergence (H1).}
+La médiane groupée est de $2$ commits pour le groupe Gitflow contre $1$ pour l'autre ($p=0{,}0098$), mais le sens du résultat \textbf{n'est pas stable} : selon le dépôt retiré, $p$ varie de $0{,}0000$ à $0{,}4426$. La divergence médiane de PrestaShop ($12$) tire le groupe Gitflow, alors que celle de magento2 est nulle. Nous ne la présentons donc pas comme une différence entre méthodes de travail.
+
+\paragraph{Chevauchement de fichiers (H1).}
+Le chevauchement vaut $13{,}5\,\%$ des PR dans le groupe Gitflow contre $13{,}7\,\%$ dans l'autre ($p=1{,}0$). L'hétérogénéité interne est plus grande que l'écart entre groupes : de $3\,\%$ (magento2) à $22\,\%$ (gitextensions) d'un côté, de $0\,\%$ (flask) à $25\,\%$ (pandas) de l'autre. Là aussi, le sens du résultat est instable dans les retraits. \textbf{Des branches plus longues n'ont donc pas entraîné ici plus de chevauchement de fichiers.}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/graphique_chevauchement.png}
+\caption{À gauche : part des PR dont des fichiers chevauchent ceux de la branche cible. À droite : part des intégrations avec un conflit non résolu. Barres d'erreur : intervalle de Wilson à $95\,\%$.}
+\label{fig:chevauchement}
+\end{figure}
+
+\paragraph{Conflits non résolus à l'intégration.}
+Sur $296$ PR du groupe Gitflow, $2$ (toutes deux dans magento2, soit $2{,}1\,\%$ des $96$ PR mesurées de ce dépôt) arrivent à l'intégration avec un conflit ; sur $300$ PR du groupe principal, aucune. Les intervalles de Wilson de tous les dépôts incluent des valeurs proches de zéro (de $0$ à $4\,\%$ pour les dépôts sans conflit observé). Ce résultat est attendu (GitHub bloque la fusion d'une PR conflictuelle) et signifie que \emph{la quasi-totalité des conflits est traitée avant l'intégration}, hors de notre mesure.
+
+\paragraph{Rythme de livraison (H2).}
+Le nombre de versions étiquetées par an va de $6{,}7$ à $18{,}0$ dans le groupe Gitflow et de $4{,}7$ à $48{,}7$ dans l'autre (figure~\ref{fig:tags}). Les groupes se recouvrent. Le chiffre de vue-core ($48{,}7$) inclut probablement des préversions, ce que notre comptage ne distingue pas. L'hypothèse H2 n'est donc ni confirmée ni infirmée.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/graphique_tags.png}
+\caption{Rythme de livraison : étiquettes de version par an, moyenne sur la période.}
+\label{fig:tags}
+\end{figure}
+
+\subsection{Verdicts sur les hypothèses}
+
+\begin{table}[H]
+\centering
+\caption{Verdicts.}
+\label{tab:verdicts}
+\small
+\begin{tabularx}{\textwidth}{@{}lYY@{}}
+\toprule
+\textbf{Hypothèse} & \textbf{Verdict} & \textbf{Justification} \\
+\midrule
+H1 (branches plus longues, risque de conflit plus élevé) & \textbf{Partiellement confirmée} & Durées plus longues (stable) ; divergence instable ; chevauchement identique ($13{,}5\,\%$ contre $13{,}7\,\%$). \\
+H2 (rythme de livraison différent) & \textbf{Non tranchée} & Les deux groupes se recouvrent ; vue-core compte probablement des préversions. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Le message central}
+
+Les dépôts de type Gitflow que nous avons mesurés ont des branches plus longues, sans risque de chevauchement plus élevé, et presque aucun conflit n'y arrive non résolu à l'intégration. Chacune de ces trois parties du message mérite d'être lue avec ses réserves.
+
+\subsection{Des branches plus longues, mais pas plus de chevauchement}
+
+L'allongement des branches est le résultat le plus net : il va dans le sens de la définition même de Gitflow, où une fonctionnalité attend la prochaine livraison dans \texttt{develop}, et dans celui de l'hypothèse de Moussa et al.~\cite{moussa2026}, pour qui la durée de vie des branches d'intégration est la variable structurante (seuil de sept jours). Il est aussi cohérent avec les perceptions rapportées par Lopes et al.~\cite{lopes2025}, qui associent les branches longues à la divergence.
+
+Le fait que le chevauchement ne suive pas contredit cependant l'intuition selon laquelle une branche plus longue est plus exposée aux conflits. Nous proposons trois lectures, qu'il faudrait tester séparément. (i) Le chevauchement dépend moins de la durée que de la \emph{répartition du travail dans le code} : dans une grande base modulaire comme magento2, deux PR concurrentes touchent rarement les mêmes fichiers ($3\,\%$ de chevauchement malgré la médiane de $29$ jours), alors que dans pandas ou gitextensions ($25\,\%$ et $22\,\%$) une plus grande part des PR rencontre des fichiers déjà modifiés, sans que nous ayons vérifié s'il s'agit de fichiers centraux. Cette explication rejoint la conclusion de Gousios et al.~\cite{gousios2014} selon laquelle le facteur dominant du sort d'une PR est la modification d'une zone déjà très active du code, et, dans un contexte industriel, avec celle de Shihab et al.~\cite{shihab2012}, pour qui l'alignement organisationnel pèse davantage que l'alignement architectural dans l'effet du branchement sur la qualité. (ii) Dans nos données, la durée est mesurée par les dates de commit : une longue branche peut être faite de quelques commits espacés, donc peu d'exposition réelle. (iii) Les contributeurs de grands projets synchronisent leur branche avec la branche cible avant la revue, ce qui retire le chevauchement avant l'intégration sans qu'il apparaisse dans nos mesures.
+
+\subsection{Un conflit non résolu est presque toujours évité en amont}
+
+Le taux de conflit non résolu proche de zéro n'est pas un résultat en faveur de Gitflow ou contre lui. Il traduit la règle de la plateforme et l'usage décrit par Gousios et al.~\cite{gousios2014} : par étiquette, c'est au contributeur de ramener sa PR dans un état sans conflit. Le coût des conflits existe donc bel et bien, mais il est \emph{supporté en amont par les contributeurs}, sous forme de synchronisations et de résolutions que notre protocole ne voit pas. C'est précisément ce que les études de perception relèvent sans pouvoir le mesurer (Lopes et al.~\cite{lopes2025}). Une mesure du coût réel des conflits demanderait de reconstituer les commits de résolution dans les branches de PR, ce que nous n'avons pas fait.
+
+\subsection{Le rythme de livraison}
+
+Le rythme de livraison ne sépare pas les groupes. Cela n'a rien de paradoxal : le nombre d'étiquettes par an dépend de la politique de numérotation, de l'existence de préversions et de la nature du produit (une plateforme commerciale maintenue en versions parallèles, une bibliothèque diffusée en continu) bien plus que du modèle de branches. Notre indicateur est trop grossier pour répondre à H2 ; une réponse sérieuse exigerait de distinguer les versions publiées des préversions et d'observer la fréquence de déploiement en production.
+
+\subsection{Mise en regard des études antérieures}
+
+Moussa et al.~\cite{moussa2026} observent que Gitflow est associé à des \emph{builds} moins réussis ; nos données, qui ne mesurent pas le succès des \emph{builds}, ne le confirment pas, mais elles montrent un mécanisme compatible : des branches plus longues et donc plus de travail intégré d'un seul coup. De même, Shihab et al.~\cite{shihab2012} relient l'activité de branchement à des défaillances après livraison. Ces trois sources vont dans le sens d'une association entre branches longues et difficulté d'intégration ; \emph{aucune ne prouve que Gitflow en soit la cause}, car la taille de l'équipe, la nature du produit et la culture de relecture ne sont contrôlées dans aucune d'elles, y compris la nôtre.
+
+Du point de vue de la fouille de dépôts, notre travail illustre les périls de Bird et al.~\cite{bird2009} : l'écrasement de commits fait disparaître les branches du graphe et oblige à reconstruire les PR depuis la plateforme ; et la distinction entre PR et fusion de synchronisation a changé notre protocole et nos conclusions. Comparée à Brindescu et al.~\cite{brindescu2014}, qui excluent les commits de fusion, notre étude se concentre précisément sur eux.
+
+\subsection{Conséquences pratiques}
+
+Nos données ne permettent pas de recommander un modèle ; elles permettent de formuler des \emph{garde-fous}. Une équipe qui choisit Gitflow doit s'attendre à des branches qui vivent plus longtemps et doit organiser en conséquence la synchronisation régulière avec \texttt{develop}. Le coût de Gitflow est à chercher moins dans les conflits visibles que dans la charge de synchronisation et dans la double intégration des correctifs. À l'inverse, le tronc commun exige des tests automatiques solides~\cite{lopes2025}. Le choix reste affaire de contexte : versions maintenues en parallèle, équipes de taille et d'expérience variées, exigences de livraison.
+
+% =====================================================================
+\section{Limites et menaces à la validité}
+\label{sec:limites}
+
+\begin{itemize}
+  \item \textbf{Échantillon.} Six dépôts, trois par groupe, $100$ PR par dépôt. La comparaison de groupes n'a qu'une valeur indicative, et nos tests de robustesse montrent que deux de trois résultats dépendent d'un seul dépôt.
+  \item \textbf{Hétérogénéité.} Fenêtres différentes (\texttt{gitextensions} : 2015--2020 ; les autres : 2023--2026) et produits de natures différentes (plateformes commerciales contre bibliothèques) ; la taille des équipes varie de $36$ à $1\,009$ contributeurs, sans qu'elle ait été étudiée.
+  \item \textbf{Classification.} L'appartenance au groupe « type Gitflow » est approximative et non validée par une règle automatique.
+  \item \textbf{Durée.} Calculée à partir des dates de commit et non du temps d'ouverture des PR ; une branche longue peut ne contenir que quelques commits espacés.
+  \item \textbf{Couverture des PR.} Dans magento2, les PR ne représentent qu'une petite part des commits (environ $5\,\%$) ; ses résultats caractérisent ce sous-ensemble.
+  \item \textbf{Conflits.} Notre mesure à l'intégration est quasi nulle par construction ; les conflits résolus en amont ne sont pas observés. Nous mesurons un \emph{risque} (chevauchement), non un coût.
+  \item \textbf{Statistiques.} Pseudo-réplication des PR au sein d'un dépôt ; valeurs $p$ indicatives ; pas de correction pour tests multiples.
+  \item \textbf{Rythme de livraison.} Le comptage d'étiquettes ne distingue pas versions et préversions.
+  \item \textbf{Taille d'équipe.} Rapportée à titre de contexte ; non testée comme hypothèse.
+  \item \textbf{Sources.} Certaines études citées sont de la littérature grise ou ne mesurent pas ce qu'elles annoncent ; nous les avons signalées comme telles.
+\end{itemize}
+
+% =====================================================================
+\section{Conclusion et perspectives}
+\label{sec:conclusion}
+
+Ce rapport a présenté Git et ses prédécesseurs, les trois principaux modèles de branchement, une démonstration reproductible de Gitflow et de GitHub Flow, et une étude exploratoire de $596$ \emph{pull requests} issues de six dépôts publics. Les dépôts de type Gitflow y ont des branches plus longues, sans risque de chevauchement plus élevé, et presque aucun conflit n'y arrive non résolu à l'intégration ; l'hypothèse H1 est partiellement confirmée, l'hypothèse H2 n'est pas tranchée. La littérature que nous avons étudiée ne mesure nulle part les conflits de fusion en fonction du modèle de branchement : notre étude comble ce vide sur un échantillon restreint.
+
+\paragraph{Perspectives.}
+\begin{enumerate}
+  \item Étendre l'échantillon (au moins une vingtaine de dépôts par groupe) et inclure la taille d'équipe comme variable de stratification.
+  \item Dans chaque dépôt, tester la relation entre la durée d'une PR et son chevauchement (corrélation de rang de Spearman), qui répond directement à la question « plus longue, plus exposée ? » sans passer par la comparaison de groupes.
+  \item Classer automatiquement les dépôts selon une règle structurelle (par exemple celle de Moussa et al.~\cite{moussa2026}) pour remplacer notre classification approximative.
+  \item Mesurer le coût réel des conflits en reconstituant les commits de synchronisation et de résolution dans les branches de PR.
+  \item Relier la durée des branches à des indicateurs de qualité (succès des \emph{builds}, défauts après livraison) comme le suggèrent Moussa et al.~\cite{moussa2026} et Shihab et al.~\cite{shihab2012}.
+\end{enumerate}
+
+% =====================================================================
+\appendix
+\section{Reproduction de l'étude}
+\label{sec:annexe-repro}
+
+Les scripts sont écrits en Python $\geq 3.9$ et nécessitent Git $\geq 2.38$ (pour \texttt{git merge-tree --{}-write-tree}). Le code et les données sont disponibles à l'adresse suivante : \url{https://github.com/PrinceDeCaille/git-workflows-etude}.
+
+\begin{lstlisting}
+python3 mesure.py            # clone les depots, tire 100 PR par depot (graine 42), mesure
+python3 analyse.py           # tableaux, tests statistiques et graphiques
+\end{lstlisting}
+
+Paramètres principaux : \texttt{N\_PR = 100}, \texttt{GRAINE = 42}, fenêtres de dates par dépôt (tableau~\ref{tab:depots}). Le filtre des fichiers d'accompagnement du chevauchement est l'expression régulière suivante.
+
+\begin{lstlisting}
+(^|/)(CHANGES|CHANGELOG|HISTORY|NEWS)(\.[A-Za-z]+)?$
+|whatsnew
+|(^|/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|composer\.lock|
+   poetry\.lock|uv\.lock|Pipfile\.lock|Cargo\.lock)$
+|\.(xlf|po|pot)$
+|(^|/)(translations?|i18n|locales?)/
+\end{lstlisting}
+
+Le rejeu de la fusion finale d'une PR (sans rien modifier) s'obtient avec :
+
+\begin{lstlisting}
+git merge-tree --write-tree --name-only <parent_1> <parent_2>
+# code de sortie 0 : fusion sans conflit ; 1 : conflit (fichiers listes)
+\end{lstlisting}
+
+\section{Commandes de la démonstration}
+
+\begin{lstlisting}
+git init && git checkout -b main && git commit --allow-empty -m "Initialisation du projet"
+git checkout -b develop
+git checkout -b feature/login develop      # ... un commit ...
+git checkout develop && git merge --no-ff feature/login
+git checkout -b release/1.0 develop        # ... un commit ...
+git checkout main && git merge --no-ff release/1.0 && git tag v1.0
+git checkout -b hotfix/1.0.1 main          # ... un commit ...
+git checkout main && git merge --no-ff hotfix/1.0.1 && git tag v1.0.1
+git checkout develop && git merge --no-ff release/1.0 && git merge --no-ff hotfix/1.0.1
+git log --graph --oneline --all --decorate
+\end{lstlisting}
+
+% =====================================================================
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
