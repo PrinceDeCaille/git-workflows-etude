@@ -1,0 +1,110 @@
+Dépôt de démonstration : /tmp/demo-gitflow-34Kg4i
+
+══════ 1. Initialisation : les deux branches permanentes (main et develop) ══════
+$ git add app.txt
+$ git commit -q -m "Initialisation du projet"
+$ git checkout -q -b develop
+→ main = code en production ; develop = branche d'intégration.
+$ git branch
+* develop
+  main
+
+══════ 2. Deux fonctionnalités développées en parallèle (feature/*) ══════
+$ git checkout -q -b feature/login develop
+$ git add .
+$ git commit -q -m "Ajout de la page de connexion"
+$ git checkout -q develop
+$ git checkout -q -b feature/profil develop
+$ git add .
+$ git commit -q -m "Ajout de la page de profil"
+→ Les deux branches modifient LA MÊME ligne du fichier app.txt.
+
+══════ 3. Fusion de la première feature dans develop (aucun problème) ══════
+$ git checkout -q develop
+$ git merge --no-ff -q -m "Fusion de feature/login" feature/login
+$ git branch -d feature/login
+Deleted branch feature/login (was 4e4d391).
+
+══════ 4. Fusion de la seconde feature : CONFLIT ══════
+$ git merge --no-ff feature/profil
+Auto-merging app.txt
+CONFLICT (content): Merge conflict in app.txt
+Automatic merge failed; fix conflicts and then commit the result.
+→ Git signale le conflit et marque le fichier :
+$ git status --short
+UU app.txt
+A  profil.txt
+$ cat app.txt
+titre: MonAppli
+<<<<<<< HEAD
+menu: accueil, connexion
+=======
+menu: accueil, profil
+>>>>>>> feature/profil
+→ On résout à la main : on garde les deux entrées du menu.
+$ git add app.txt
+$ git commit -q -m "Fusion de feature/profil (conflit résolu)"
+$ git branch -d feature/profil
+Deleted branch feature/profil (was 534ffe3).
+
+══════ 5. Release : préparation de la version 1.0 (release/1.0) ══════
+$ git checkout -q -b release/1.0 develop
+$ git add VERSION
+$ git commit -q -m "Numéro de version 1.0 et derniers réglages"
+→ On fusionne dans main (production), on pose le tag, puis dans develop.
+$ git checkout -q main
+$ git merge --no-ff -q -m "Livraison de la version 1.0" release/1.0
+$ git tag -a v1.0 -m "Version 1.0"
+$ git checkout -q develop
+$ git merge --no-ff -q -m "Réintégration de release/1.0" release/1.0
+$ git branch -d release/1.0
+Deleted branch release/1.0 (was c8a2381).
+
+══════ 6. Hotfix : bug critique découvert en production (hotfix/1.0.1) ══════
+→ On part de main (la production), PAS de develop.
+$ git checkout -q -b hotfix/1.0.1 main
+$ git add .
+$ git commit -q -m "Correction du bug de connexion"
+$ git checkout -q main
+$ git merge --no-ff -q -m "Livraison du correctif 1.0.1" hotfix/1.0.1
+$ git tag -a v1.0.1 -m "Version 1.0.1"
+→ On fusionne aussi dans develop pour ne pas perdre la correction.
+$ git checkout -q develop
+$ git merge --no-ff -q -m "Réintégration de hotfix/1.0.1" hotfix/1.0.1
+$ git branch -d hotfix/1.0.1
+Deleted branch hotfix/1.0.1 (was 3f12ef9).
+
+══════ 7. Résultat : le graphe de l'historique ══════
+$ git log --graph --oneline --all --decorate
+*   2bb06a5 (HEAD -> develop) Réintégration de hotfix/1.0.1
+|\  
+* \   e62fa30 Réintégration de release/1.0
+|\ \  
+| | | *   2372ee5 (tag: v1.0.1, main) Livraison du correctif 1.0.1
+| | | |\  
+| | | |/  
+| | |/|   
+| | * | 3f12ef9 Correction du bug de connexion
+| | |/  
+| | *   52c1f2d (tag: v1.0) Livraison de la version 1.0
+| | |\  
+| | |/  
+| |/|   
+| * | c8a2381 Numéro de version 1.0 et derniers réglages
+|/ /  
+* |   9332934 Fusion de feature/profil (conflit résolu)
+|\ \  
+| * | 534ffe3 Ajout de la page de profil
+| |/  
+* |   4334af4 Fusion de feature/login
+|\ \  
+| |/  
+|/|   
+| * 4e4d391 Ajout de la page de connexion
+|/  
+* 7e573a8 Initialisation du projet
+→ Tags posés sur main :
+$ git tag
+v1.0
+v1.0.1
+→ Dépôt conservé dans : /tmp/demo-gitflow-34Kg4i
